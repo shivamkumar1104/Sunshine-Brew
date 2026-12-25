@@ -96,8 +96,10 @@ export function CartProvider({ children }) {
     >
       {children}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-[#6B1D1D] text-white px-6 py-3 rounded-xl shadow-lg font-body-md text-sm flex items-center gap-2">
-          <span className="material-symbols-outlined text-[18px]">check_circle</span>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-espresso-roast text-warm-cream border border-golden-amber/40 px-5 py-3 rounded-full shadow-lg font-sans text-sm flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-[18px] text-golden-amber icon-fill">
+            check_circle
+          </span>
           <span>{toast}</span>
         </div>
       )}

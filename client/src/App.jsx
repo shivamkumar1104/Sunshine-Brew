@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -9,11 +9,20 @@ import ReservationsPage from './pages/ReservationsPage';
 import OrderingPage from './pages/OrderingPage';
 import AboutPage from './pages/AboutPage';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <CartProvider>
-        <div className="min-h-screen flex flex-col bg-background text-on-background">
+        <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-background text-on-background pt-[68px] sm:pt-[72px]">
           <Navbar />
           <Routes>
             <Route path="/" element={<HomePage />} />

@@ -221,7 +221,7 @@ export default function OrderingPage() {
                   required
                   value={streetAddress}
                   onChange={(e) => setStreetAddress(e.target.value)}
-                  placeholder="42 Boring Canal Road, Patna"
+                  placeholder="42 Sunlit Courtyard, Jubilee Hills, Hyderabad"
                   className="bg-surface-container-low border-0 border-b border-surface-variant focus:border-[#6B1D1D] focus:ring-0 focus:outline-none px-sm py-xs font-body-md text-body-md transition-colors rounded-t-sm"
                 />
               </div>

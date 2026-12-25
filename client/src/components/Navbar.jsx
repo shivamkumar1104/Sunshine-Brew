@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/clerk-react';
 import { useCart } from '../context/CartContext';
+import emblemLogo from '../assets/logos/sunshine-brew-emblem.png';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', end: true },
   { to: '/menu', label: 'Menu' },
+  { to: '/about', label: 'Our Story' },
   { to: '/reservations', label: 'Reservations' },
-  { to: '/ordering', label: 'Ordering' },
-  { to: '/about', label: 'About Us' },
 ];
 
 export default function Navbar() {
@@ -16,82 +17,150 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-background/90 backdrop-blur-md shadow-sm">
-      <div className="max-w-screen-2xl mx-auto flex justify-between items-center px-margin-mobile md:px-margin-desktop py-3.5">
-        <Link to="/" className="flex items-center shrink-0">
-          <span className="font-headline text-xl sm:text-2xl font-bold tracking-wide text-coffee-brown whitespace-nowrap">
-            Sunshine Brew
-          </span>
+    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-oat-border shadow-sm">
+      <div className="max-w-7xl mx-auto flex justify-between items-center px-4 sm:px-6 lg:px-8 py-3 gap-4">
+        {/* Left Brand Wordmark */}
+        <Link to="/" className="flex items-center gap-3 shrink-0 group">
+          <img
+            src={emblemLogo}
+            alt="Sunshine Brew logo"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover shrink-0 border border-oat-border shadow-sm transition-transform duration-200 group-hover:scale-105"
+          />
+          <div className="leading-none text-left">
+            <span className="font-serif text-lg sm:text-xl font-bold tracking-[0.06em] text-[#5C1A1A] uppercase block whitespace-nowrap">
+              Sunshine Brew
+            </span>
+            <span className="font-headline text-xs sm:text-sm font-semibold tracking-[0.16em] text-espresso-roast/80 block mt-0.5 whitespace-nowrap">
+              Coffee House
+            </span>
+          </div>
         </Link>
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-5 lg:gap-8">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                isActive
-                  ? 'text-coffee-brown border-b-2 border-coffee-brown font-semibold pb-1 font-label-md text-sm lg:text-label-md whitespace-nowrap transition-all duration-200'
-                  : 'text-on-surface-variant hover:text-coffee-brown transition-all duration-200 font-label-md text-sm lg:text-label-md pb-1 whitespace-nowrap'
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        {/* Right Desktop Navigation, Cart -> ORDER NOW -> Profile */}
+        <div className="hidden lg:flex items-center gap-7">
+          <nav className="flex items-center gap-6">
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `text-xs font-semibold uppercase tracking-[0.12em] transition-colors duration-200 py-1 whitespace-nowrap ${
+                    isActive
+                      ? 'text-[#5C1A1A] border-b-2 border-[#5C1A1A]'
+                      : 'text-espresso-roast/80 hover:text-[#5C1A1A]'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
 
-        <div className="hidden md:flex items-center gap-3 shrink-0">
-          <Link
-            to="/ordering"
-            className="relative p-2 rounded-full text-on-surface-variant hover:text-coffee-brown hover:bg-surface-container transition-colors"
-            title="View Order Cart"
-          >
-            <span className="material-symbols-outlined">shopping_bag</span>
-            {totals.count > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-coffee-brown text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
-                {totals.count}
+          <div className="flex items-center gap-4 shrink-0 pl-4 border-l border-oat-border">
+            {/* 1. Cart */}
+            <Link
+              to="/ordering"
+              className="flex items-center gap-2 text-espresso-roast hover:text-[#5C1A1A] transition-colors duration-200 group whitespace-nowrap"
+              aria-label="View cart"
+              title="View Order Cart"
+            >
+              <span className="relative inline-flex items-center">
+                <span className="material-symbols-outlined text-[22px]">shopping_basket</span>
+                <span className="absolute -top-1.5 -right-2 bg-[#5C1A1A] text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">
+                  {totals.count}
+                </span>
               </span>
-            )}
-          </Link>
-          <button
-            onClick={() => navigate('/reservations')}
-            className="bg-coffee-brown text-white px-5 lg:px-6 py-2 rounded-full font-label-md text-sm whitespace-nowrap hover:bg-primary transition-colors duration-200 shadow-sm"
-          >
-            Reserve Now
-          </button>
+              <span className="text-xs font-semibold tracking-wide text-espresso-roast/85 group-hover:text-[#5C1A1A] whitespace-nowrap">
+                ₹{totals.subtotal.toFixed(2)}
+              </span>
+            </Link>
+
+            {/* 2. ORDER NOW */}
+            <button
+              onClick={() => navigate('/ordering')}
+              className="bg-[#5C1A1A] text-white px-5 py-2.5 rounded-full font-semibold text-xs uppercase tracking-[0.1em] hover:bg-espresso-roast transition-colors duration-200 whitespace-nowrap shadow-sm"
+            >
+              Order Now
+            </button>
+
+            {/* 3. Clerk Auth / Profile (right of ORDER NOW) */}
+            <div className="flex items-center shrink-0">
+              <SignedOut>
+                <SignInButton mode="modal">
+                  <button
+                    type="button"
+                    className="w-10 h-10 rounded-full border border-oat-border bg-warm-cream/60 text-espresso-roast hover:text-[#5C1A1A] hover:bg-oat-milk hover:border-[#5C1A1A]/40 transition-all duration-200 flex items-center justify-center shrink-0"
+                    aria-label="Sign in"
+                    title="Sign in"
+                  >
+                    <span className="material-symbols-outlined text-[21px]">person</span>
+                  </button>
+                </SignInButton>
+              </SignedOut>
+              <SignedIn>
+                <UserButton
+                  appearance={{
+                    elements: {
+                      avatarBox: 'w-10 h-10 border border-oat-border',
+                    },
+                  }}
+                />
+              </SignedIn>
+            </div>
+          </div>
         </div>
 
-        {/* Mobile actions */}
-        <div className="flex md:hidden items-center gap-2">
+        {/* Mobile / Tablet Actions (< lg) */}
+        <div className="flex lg:hidden items-center gap-2.5 shrink-0">
           <Link
             to="/ordering"
-            className="relative p-2 rounded-full text-[#6B1D1D]"
+            className="relative p-2 text-espresso-roast hover:text-[#5C1A1A] transition-colors"
             aria-label="Cart"
           >
-            <span className="material-symbols-outlined">shopping_bag</span>
-            {totals.count > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-[#6B1D1D] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                {totals.count}
-              </span>
-            )}
+            <span className="material-symbols-outlined text-[22px]">shopping_basket</span>
+            <span className="absolute -top-0.5 -right-0.5 bg-[#5C1A1A] text-white text-[10px] font-bold min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center">
+              {totals.count}
+            </span>
           </Link>
+
+          <SignedOut>
+            <SignInButton mode="modal">
+              <button
+                type="button"
+                className="w-9 h-9 rounded-full border border-oat-border bg-warm-cream/60 text-espresso-roast hover:text-[#5C1A1A] hover:bg-oat-milk flex items-center justify-center transition-colors"
+                aria-label="Sign in"
+                title="Sign in"
+              >
+                <span className="material-symbols-outlined text-[20px]">person</span>
+              </button>
+            </SignInButton>
+          </SignedOut>
+          <SignedIn>
+            <UserButton
+              appearance={{
+                elements: {
+                  avatarBox: 'w-9 h-9 border border-oat-border',
+                },
+              }}
+            />
+          </SignedIn>
+
           <button
             onClick={() => setMobileOpen((v) => !v)}
-            className="text-[#6B1D1D] p-1"
+            className="text-espresso-roast p-1.5 rounded-lg hover:bg-oat-milk transition-colors"
             aria-label="Toggle Menu"
           >
-            <span className="material-symbols-outlined text-[28px]">
+            <span className="material-symbols-outlined text-[26px]">
               {mobileOpen ? 'close' : 'menu'}
             </span>
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile / Tablet Drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-surface border-t border-surface-variant px-margin-mobile py-4 flex flex-col gap-3 shadow-md">
+        <div className="lg:hidden bg-white border-t border-oat-border px-4 sm:px-6 py-4 flex flex-col gap-1.5 shadow-md">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -100,8 +169,8 @@ export default function Navbar() {
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 isActive
-                  ? 'text-[#6B1D1D] font-bold py-2 border-l-4 border-[#6B1D1D] pl-3 font-label-md'
-                  : 'text-on-surface-variant py-2 pl-3 font-label-md'
+                  ? 'text-[#5C1A1A] font-semibold py-2.5 px-3 rounded-lg bg-warm-cream text-xs uppercase tracking-[0.12em] whitespace-nowrap'
+                  : 'text-espresso-roast/80 hover:bg-warm-cream/60 py-2.5 px-3 rounded-lg text-xs font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap'
               }
             >
               {item.label}
@@ -110,11 +179,11 @@ export default function Navbar() {
           <button
             onClick={() => {
               setMobileOpen(false);
-              navigate('/reservations');
+              navigate('/ordering');
             }}
-            className="mt-2 bg-[#6B1D1D] text-white px-6 py-2.5 rounded-full font-label-md text-label-md hover:bg-primary transition-colors"
+            className="mt-2 bg-[#5C1A1A] text-white px-5 py-2.5 rounded-full font-semibold text-xs uppercase tracking-[0.1em] hover:bg-espresso-roast transition-colors"
           >
-            Reserve Now
+            Order Now · ₹{totals.subtotal.toFixed(2)}
           </button>
         </div>
       )}

@@ -42,6 +42,78 @@ app.get('/api/menu', (req, res) => {
   res.json({ items });
 });
 
+app.post('/api/menu', (req, res) => {
+  const {
+    name,
+    category = 'Beverages',
+    description,
+    price_inr,
+    image_url,
+    is_vegan = false,
+    is_gluten_free = false,
+    badge = null,
+    is_featured = false,
+    dietary_note = '',
+  } = req.body || {};
+
+  if (!name || !String(name).trim() || !description || !String(description).trim()) {
+    return res.status(400).json({ error: 'Item name and description are required.' });
+  }
+  const price = Number(price_inr);
+  if (!Number.isFinite(price) || price <= 0) {
+    return res.status(400).json({ error: 'Valid price in INR is required.' });
+  }
+
+  const slug = String(name)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 24);
+  const id = `${slug || 'item'}-${crypto.randomBytes(2).toString('hex')}`;
+
+  const noteParts = [];
+  if (is_vegan) noteParts.push('Vegan');
+  if (is_gluten_free) noteParts.push('Gluten-Free');
+  const computedNote = String(dietary_note || '').trim() || noteParts.join(' · ') || 'Vegetarian';
+
+  const fallbackImg =
+    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80';
+
+  const item = {
+    id,
+    name: String(name).trim(),
+    category: String(category).trim() || 'Beverages',
+    description: String(description).trim(),
+    price_inr: Math.round(price),
+    image_url: String(image_url || '').trim() || fallbackImg,
+    is_vegan: is_vegan ? 1 : 0,
+    is_gluten_free: is_gluten_free ? 1 : 0,
+    badge: badge ? String(badge).trim() : null,
+    is_featured: is_featured ? 1 : 0,
+    dietary_note: computedNote,
+  };
+
+  db.prepare(`
+    INSERT INTO menu_items (id, name, category, description, price_inr, image_url, is_vegan, is_gluten_free, badge, is_featured, dietary_note)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    item.id,
+    item.name,
+    item.category,
+    item.description,
+    item.price_inr,
+    item.image_url,
+    item.is_vegan,
+    item.is_gluten_free,
+    item.badge,
+    item.is_featured,
+    item.dietary_note
+  );
+
+  res.status(201).json({ item });
+});
+
 app.get('/api/favorites', (_req, res) => {
   const rows = db.prepare(`
     SELECT m.* FROM menu_items m

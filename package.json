@@ -10,5 +10,8 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
+  },
+  "dependencies": {
+    "@clerk/clerk-react": "^5.61.12"
   }
 }
