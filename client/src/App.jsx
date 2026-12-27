@@ -19,7 +19,7 @@ function ScrollToTop() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}> 
       <ScrollToTop />
       <CartProvider>
         <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-background text-on-background pt-[68px] sm:pt-[72px]">

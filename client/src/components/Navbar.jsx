@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/clerk-react';
 import { useCart } from '../context/CartContext';
 import emblemLogo from '../assets/logos/sunshine-brew-emblem.png';
 
@@ -84,30 +83,15 @@ export default function Navbar() {
               Order Now
             </button>
 
-            {/* 3. Clerk Auth / Profile (right of ORDER NOW) */}
-            <div className="flex items-center shrink-0">
-              <SignedOut>
-                <SignInButton mode="modal">
-                  <button
-                    type="button"
-                    className="w-10 h-10 rounded-full border border-oat-border bg-warm-cream/60 text-espresso-roast hover:text-[#5C1A1A] hover:bg-oat-milk hover:border-[#5C1A1A]/40 transition-all duration-200 flex items-center justify-center shrink-0"
-                    aria-label="Sign in"
-                    title="Sign in"
-                  >
-                    <span className="material-symbols-outlined text-[21px]">person</span>
-                  </button>
-                </SignInButton>
-              </SignedOut>
-              <SignedIn>
-                <UserButton
-                  appearance={{
-                    elements: {
-                      avatarBox: 'w-10 h-10 border border-oat-border',
-                    },
-                  }}
-                />
-              </SignedIn>
-            </div>
+            {/* 3. Profile / Sign In */}
+            <Link
+              to="/login"
+              className="w-9 h-9 rounded-full border border-oat-border bg-warm-cream/60 text-espresso-roast hover:text-[#5C1A1A] hover:bg-oat-milk flex items-center justify-center transition-colors"
+              aria-label="Sign in"
+              title="Sign in"
+            >
+              <span className="material-symbols-outlined text-[20px]">person</span>
+            </Link>
           </div>
         </div>
 
@@ -124,27 +108,14 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <SignedOut>
-            <SignInButton mode="modal">
-              <button
-                type="button"
-                className="w-9 h-9 rounded-full border border-oat-border bg-warm-cream/60 text-espresso-roast hover:text-[#5C1A1A] hover:bg-oat-milk flex items-center justify-center transition-colors"
-                aria-label="Sign in"
-                title="Sign in"
-              >
-                <span className="material-symbols-outlined text-[20px]">person</span>
-              </button>
-            </SignInButton>
-          </SignedOut>
-          <SignedIn>
-            <UserButton
-              appearance={{
-                elements: {
-                  avatarBox: 'w-9 h-9 border border-oat-border',
-                },
-              }}
-            />
-          </SignedIn>
+          <Link
+            to="/login"
+            className="w-9 h-9 rounded-full border border-oat-border bg-warm-cream/60 text-espresso-roast hover:text-[#5C1A1A] hover:bg-oat-milk flex items-center justify-center transition-colors"
+            aria-label="Sign in"
+            title="Sign in"
+          >
+            <span className="material-symbols-outlined text-[20px]">person</span>
+          </Link>
 
           <button
             onClick={() => setMobileOpen((v) => !v)}
