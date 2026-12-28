@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /login
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /login
+
+Sitemap: https://sunshine-brew.onrender.com/sitemap.xml
