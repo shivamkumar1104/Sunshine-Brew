@@ -174,9 +174,9 @@ app.post('/api/orders', (req, res) => {
     });
   }
 
-  const taxes = Math.round(subtotal * 0.05 * 100) / 100;
+  const taxes = 0;
   const deliveryFee = subtotal >= 1000 ? 0 : 40;
-  const total = Math.round((subtotal + taxes + deliveryFee) * 100) / 100;
+  const total = Math.round((subtotal + deliveryFee) * 100) / 100;
   const id = `ORD-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const createdAt = new Date().toISOString();
 

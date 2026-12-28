@@ -321,10 +321,6 @@ export default function OrderingPage() {
                 <span>₹{totals.subtotal}</span>
               </div>
               <div className="flex justify-between">
-                <span>Taxes &amp; Fees (5% GST)</span>
-                <span>₹{totals.taxes}</span>
-              </div>
-              <div className="flex justify-between">
                 <span>Delivery</span>
                 <span>{totals.delivery === 0 ? 'Free' : `₹${totals.delivery}`}</span>
               </div>

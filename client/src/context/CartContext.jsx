@@ -74,11 +74,10 @@ export function CartProvider({ children }) {
 
   const totals = useMemo(() => {
     const subtotal = items.reduce((sum, i) => sum + i.price_inr * i.quantity, 0);
-    const taxes = Math.round(subtotal * 0.05 * 100) / 100;
     const delivery = items.length === 0 ? 0 : subtotal >= 1000 ? 0 : 40;
-    const total = Math.round((subtotal + taxes + delivery) * 100) / 100;
+    const total = Math.round((subtotal + delivery) * 100) / 100;
     const count = items.reduce((sum, i) => sum + i.quantity, 0);
-    return { subtotal, taxes, delivery, total, count };
+    return { subtotal, delivery, total, count };
   }, [items]);
 
   return (
