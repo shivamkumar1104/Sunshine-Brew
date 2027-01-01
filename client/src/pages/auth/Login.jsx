@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { authService } from '@/services/authService';
 import { normalizeEmail } from '@/utils/formatters';
 import Input from '@/components/common/Input';
 import Button from '@/components/common/Button';
@@ -10,11 +11,23 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/';
+
+  const handleGoogleLogin = async () => {
+    setError('');
+    setGoogleLoading(true);
+    try {
+      await authService.loginWithGoogle();
+    } catch (err) {
+      setError(err?.message || 'Google login failed. Please try again.');
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -92,6 +105,26 @@ export default function Login() {
         <Button type="submit" loading={loading} className="w-full" size="lg">
           Sign In
         </Button>
+
+        <div className="relative flex items-center py-1">
+          <div className="flex-grow border-t border-oat-border" />
+          <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-espresso-roast/50">
+            or
+          </span>
+          <div className="flex-grow border-t border-oat-border" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={googleLoading}
+          className="w-full border border-[#5C1A1A]/30 py-2.5 rounded-full font-medium text-sm text-espresso-roast hover:bg-[#FAF6F0] transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+        >
+          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/>
+          </svg>
+          {googleLoading ? 'Connecting to Google...' : 'Sign in with Google'}
+        </button>
       </form>
 
       <p className="text-center text-sm text-espresso-roast/70 mt-6">

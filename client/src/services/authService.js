@@ -214,6 +214,19 @@ export const authService = {
     }
   },
 
+  async loginWithGoogle() {
+    if (!supabase) {
+      throw new Error('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in client/.env.');
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+    if (error) throw error;
+  },
+
   async requestPasswordReset(email) {
     const cleanEmail = normalizeEmail(email);
     if (supabase) {
