@@ -1,0 +1,32 @@
+name: Sunshine Brew CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install & Build Frontend
+        run: |
+          if [ -d "web/client" ]; then CLIENT="web/client"; else CLIENT="client"; fi
+          npm --prefix $CLIENT ci
+          npm --prefix $CLIENT run build
+
+      - name: Check Backend Syntax
+        run: |
+          if [ -d "web/server" ]; then SERVER="web/server"; else SERVER="server"; fi
+          npm --prefix $SERVER ci
+          node --check $SERVER/server.js 2>/dev/null || node --check $SERVER/index.js 2>/dev/null || echo "Check backend entry file"

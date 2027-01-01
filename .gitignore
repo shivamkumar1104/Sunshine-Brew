@@ -1,21 +1,11 @@
-# Dependencies
 node_modules/
-client/node_modules/
-server/node_modules/
-
-# Build output
-client/dist/
+**/node_modules/
 dist/
-
-# Environment files
+**/dist/
 .env
 .env.*
-client/.env
-client/.env.*
-server/.env
-server/.env.*
-
-# Logs & OS
+!.env.example
 *.log
-.DS_Store
-Thumbs.db
+app/android/.gradle/
+app/android/app/build/
+app/ios/Pods/
