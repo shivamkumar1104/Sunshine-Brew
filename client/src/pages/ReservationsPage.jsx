@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useCart } from '../context/CartContext';
-import featuredImg from '../assets/images/cafe-interior-hero.jpg';
+const featuredImg = '/images/cafe-interior-hero.jpg';
 
 const DEFAULT_TIME_SLOTS = [
   { time: '9:00 AM', period: 'morning', status: 'available' },

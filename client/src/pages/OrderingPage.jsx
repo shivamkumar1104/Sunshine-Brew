@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useCart } from '../context/CartContext';
+import { handleRazorpayPayment } from '@/utils/razorpay';
 
 export default function OrderingPage() {
   const { items, totals, updateQuantity, clearCart, showToast } = useCart();
@@ -11,10 +12,24 @@ export default function OrderingPage() {
   const [phone, setPhone] = useState('');
   const [streetAddress, setStreetAddress] = useState('');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [paymentMethod, setPaymentMethod] = useState('razorpay');
   const [upiId, setUpiId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
+
+  const finalizeOrder = async (methodOverride) => {
+    const res = await api.createOrder({
+      customerName,
+      phone,
+      streetAddress,
+      deliveryInstructions,
+      paymentMethod: methodOverride || paymentMethod,
+      items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
+    });
+    setPlacedOrder(res.order);
+    clearCart();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleCheckout = async (e) => {
     e.preventDefault();
@@ -24,17 +39,23 @@ export default function OrderingPage() {
     }
     setSubmitting(true);
     try {
-      const res = await api.createOrder({
-        customerName,
-        phone,
-        streetAddress,
-        deliveryInstructions,
-        paymentMethod,
-        items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-      });
-      setPlacedOrder(res.order);
-      clearCart();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (paymentMethod === 'razorpay') {
+        await handleRazorpayPayment(
+          totals.total,
+          { name: customerName, phone },
+          {
+            onSuccess: async (result) => {
+              await finalizeOrder(`razorpay:${result.paymentId}`);
+              showToast(`Payment successful! ID: ${result.paymentId}`);
+            },
+            onError: (err) => {
+              showToast(err.message || 'Payment verification failed.');
+            },
+          }
+        );
+      } else {
+        await finalizeOrder();
+      }
     } catch (err) {
       showToast(err.message || 'Could not place order');
     } finally {
@@ -249,6 +270,7 @@ export default function OrderingPage() {
             </div>
             <div className="flex flex-col gap-sm">
               {[
+                { id: 'razorpay', icon: 'verified_user', label: 'Pay with Razorpay (Cards / UPI / NetBanking)' },
                 { id: 'card', icon: 'credit_card', label: 'Credit / Debit Card' },
                 { id: 'upi', icon: 'qr_code_scanner', label: 'UPI / QR' },
                 { id: 'wallet', icon: 'account_balance_wallet', label: 'Wallets' },
@@ -337,7 +359,11 @@ export default function OrderingPage() {
               className="w-full mt-md bg-[#6B1D1D] text-white font-label-md text-label-md py-sm rounded-lg hover:bg-primary transition-colors duration-200 shadow-md flex items-center justify-center gap-xs disabled:opacity-60"
             >
               <span className="material-symbols-outlined text-[20px]">lock</span>
-              {submitting ? 'Processing...' : 'Pay Securely'}
+              {submitting
+                ? 'Processing...'
+                : paymentMethod === 'razorpay'
+                ? 'Pay with Razorpay'
+                : 'Pay Securely'}
             </button>
             <p className="text-center font-caption text-caption text-on-surface-variant mt-sm">
               Transactions are encrypted and secure.

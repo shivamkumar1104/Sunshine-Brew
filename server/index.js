@@ -4,11 +4,27 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import Razorpay from 'razorpay';
 import { db } from './db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+try {
+  process.loadEnvFile(path.join(__dirname, '.env'));
+} catch {
+  // .env is optional if env vars are provided by host
+}
+
 const app = express();
 const PORT = process.env.PORT || 4000;
+
+function getRazorpayClient() {
+  const key_id = process.env.RAZORPAY_KEY_ID;
+  const key_secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key_id || !key_secret) {
+    return null;
+  }
+  return new Razorpay({ key_id, key_secret });
+}
 
 app.use(cors());
 app.use(express.json());
@@ -46,9 +62,11 @@ app.post('/api/menu', (req, res) => {
   const {
     name,
     category = 'Beverages',
-    description,
+    description = '',
     price_inr,
+    price,
     image_url,
+    image,
     is_vegan = false,
     is_gluten_free = false,
     badge = null,
@@ -56,11 +74,11 @@ app.post('/api/menu', (req, res) => {
     dietary_note = '',
   } = req.body || {};
 
-  if (!name || !String(name).trim() || !description || !String(description).trim()) {
-    return res.status(400).json({ error: 'Item name and description are required.' });
+  if (!name || !String(name).trim() || !category || !String(category).trim()) {
+    return res.status(400).json({ error: 'Name and category are required.' });
   }
-  const price = Number(price_inr);
-  if (!Number.isFinite(price) || price <= 0) {
+  const numericPrice = Number(price_inr ?? price);
+  if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
     return res.status(400).json({ error: 'Valid price in INR is required.' });
   }
 
@@ -77,16 +95,15 @@ app.post('/api/menu', (req, res) => {
   if (is_gluten_free) noteParts.push('Gluten-Free');
   const computedNote = String(dietary_note || '').trim() || noteParts.join(' · ') || 'Vegetarian';
 
-  const fallbackImg =
-    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80';
+  const fallbackImg = '/images/matcha-latte.jpg';
 
   const item = {
     id,
     name: String(name).trim(),
     category: String(category).trim() || 'Beverages',
-    description: String(description).trim(),
-    price_inr: Math.round(price),
-    image_url: String(image_url || '').trim() || fallbackImg,
+    description: String(description || '').trim() || 'Crafted fresh at Sunshine Brew.',
+    price_inr: Math.round(numericPrice),
+    image_url: String(image_url || image || '').trim() || fallbackImg,
     is_vegan: is_vegan ? 1 : 0,
     is_gluten_free: is_gluten_free ? 1 : 0,
     badge: badge ? String(badge).trim() : null,
@@ -94,24 +111,28 @@ app.post('/api/menu', (req, res) => {
     dietary_note: computedNote,
   };
 
-  db.prepare(`
-    INSERT INTO menu_items (id, name, category, description, price_inr, image_url, is_vegan, is_gluten_free, badge, is_featured, dietary_note)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    item.id,
-    item.name,
-    item.category,
-    item.description,
-    item.price_inr,
-    item.image_url,
-    item.is_vegan,
-    item.is_gluten_free,
-    item.badge,
-    item.is_featured,
-    item.dietary_note
-  );
+  try {
+    db.prepare(`
+      INSERT INTO menu_items (id, name, category, description, price_inr, image_url, is_vegan, is_gluten_free, badge, is_featured, dietary_note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      item.id,
+      item.name,
+      item.category,
+      item.description,
+      item.price_inr,
+      item.image_url,
+      item.is_vegan,
+      item.is_gluten_free,
+      item.badge,
+      item.is_featured,
+      item.dietary_note
+    );
 
-  res.status(201).json({ item });
+    res.status(201).json({ item, id: item.id, name: item.name, category: item.category, price: item.price_inr });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.get('/api/favorites', (_req, res) => {
@@ -347,6 +368,54 @@ app.post('/api/newsletter', (req, res) => {
   `).run(normalized, createdAt);
 
   res.status(201).json({ ok: true, email: normalized, message: 'Subscribed to Sunshine Brew Coffee House updates!' });
+});
+
+// 1. Create a Razorpay order
+app.post('/api/payment/create-order', async (req, res) => {
+  try {
+    const razorpay = getRazorpayClient();
+    if (!razorpay) {
+      return res.status(500).json({ error: 'Razorpay credentials are not configured on the server.' });
+    }
+    const { amount } = req.body || {};
+    if (!amount || Number(amount) <= 0) {
+      return res.status(400).json({ error: 'Valid amount is required.' });
+    }
+
+    const order = await razorpay.orders.create({
+      amount: Math.round(Number(amount) * 100), // convert INR to paise
+      currency: 'INR',
+      receipt: `sb_order_${Date.now()}`,
+    });
+
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2. Verify Razorpay payment signature after checkout
+app.post('/api/payment/verify', (req, res) => {
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+
+  if (!secret) {
+    return res.status(500).json({ verified: false, error: 'Razorpay secret is not configured.' });
+  }
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return res.status(400).json({ verified: false, error: 'Missing Razorpay payment fields.' });
+  }
+
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest('hex');
+
+  if (expectedSignature === razorpay_signature) {
+    return res.json({ verified: true, paymentId: razorpay_payment_id });
+  }
+
+  return res.status(400).json({ verified: false, error: 'Invalid payment signature.' });
 });
 
 const clientDist = path.join(__dirname, '..', 'client', 'dist');

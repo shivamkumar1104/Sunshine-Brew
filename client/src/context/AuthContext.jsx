@@ -1,82 +1,120 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { authService, fetchProfileRole } from '@/services/authService';
+import { supabase } from '@/lib/supabase';
 
 const AuthContext = createContext(null);
 const SESSION_KEY = 'sunshine_brew_user_session_v1';
-const USERS_KEY = 'sunshine_brew_users_v1';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem(SESSION_KEY);
-      return saved ? JSON.parse(saved) : null;
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed?.user || parsed || null;
     } catch {
       return null;
     }
   });
+  const [accessToken, setAccessToken] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SESSION_KEY);
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed?.accessToken || null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     try {
       if (user) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ user, accessToken }));
       } else {
         localStorage.removeItem(SESSION_KEY);
       }
     } catch {
       // ignore storage errors
     }
-  }, [user]);
+  }, [user, accessToken]);
 
-  const readUsers = () => {
-    try {
-      const raw = localStorage.getItem(USERS_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  };
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let mounted = true;
 
-  const signUp = ({ fullName, email, password }) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanName = fullName.trim();
-    const users = readUsers();
-    if (users.some((u) => u.email === cleanEmail)) {
-      throw new Error('An account with this email already exists. Please sign in.');
-    }
-    const newUser = {
-      id: `usr-${Date.now().toString(36)}`,
-      fullName: cleanName,
-      email: cleanEmail,
-      password,
+    const hydrateSession = async (session) => {
+      if (!mounted || !session?.user) return;
+      const u = session.user;
+      const role = await fetchProfileRole(u.id, u.user_metadata?.role || 'user');
+      if (!mounted) return;
+      setUser({
+        id: u.id,
+        email: u.email,
+        fullName: u.user_metadata?.full_name || '',
+        role,
+      });
+      setAccessToken(session.access_token || null);
     };
-    try {
-      localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]));
-    } catch {
-      // ignore storage errors
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (data?.session) return hydrateSession(data.session);
+        return undefined;
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (session?.user) {
+        hydrateSession(session);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const signUp = async ({ fullName, email, password }) => {
+    const res = await authService.register({ fullName, email, password });
+    if (!res.needsEmailConfirm && res.user) {
+      setUser(res.user);
+      setAccessToken(res.accessToken);
     }
-    const sessionUser = { id: newUser.id, fullName: newUser.fullName, email: newUser.email };
-    setUser(sessionUser);
-    return sessionUser;
+    return res;
   };
 
-  const signIn = ({ email, password }) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const users = readUsers();
-    const match = users.find((u) => u.email === cleanEmail);
-    if (!match || match.password !== password) {
-      throw new Error('Invalid email or password. Please check your credentials or create an account.');
-    }
-    const sessionUser = { id: match.id, fullName: match.fullName, email: match.email };
-    setUser(sessionUser);
-    return sessionUser;
+  const signIn = async ({ email, password }) => {
+    const res = await authService.login({ email, password });
+    setUser(res.user);
+    setAccessToken(res.accessToken);
+    return res;
   };
 
-  const signOut = () => {
+  const signOut = async () => {
+    await authService.logout();
     setUser(null);
+    setAccessToken(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, signIn, signUp, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        accessToken,
+        loading,
+        role: user?.role || 'guest',
+        isAdmin: user?.role === 'admin',
+        signIn,
+        signUp,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

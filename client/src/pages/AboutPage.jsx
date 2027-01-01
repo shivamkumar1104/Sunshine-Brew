@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useCart } from '../context/CartContext';
-import heroImg from '../assets/images/about-interior-hero.jpg';
-import narrativeImg1 from '../assets/images/avocado-toast-floral.jpg';
-import narrativeImg2 from '../assets/images/friends-coffee-house.jpg';
+const heroImg = '/images/about-interior-hero.jpg';
+const narrativeImg1 = '/images/avocado-toast-floral.jpg';
+const narrativeImg2 = '/images/friends-coffee-house.jpg';
 
 const FEEDBACK_STORAGE_KEY = 'sunshine_brew_guest_feedback_v1';
 

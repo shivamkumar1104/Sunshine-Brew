@@ -4,15 +4,15 @@ import { api } from '../api';
 import { useCart } from '../context/CartContext';
 
 import { DEFAULT_MENU_ITEMS, getCustomMenuItems } from '../data/defaultMenu';
-import heroImage from '../assets/images/cafe-interior-hero.jpg';
-import matchaImg from '../assets/images/matcha-latte.jpg';
-import toastLatteImg from '../assets/images/avocado-toast-latte.jpg';
-import toastFloralImg from '../assets/images/avocado-toast-floral.jpg';
-import friendsImg from '../assets/images/friends-coffee-house.jpg';
-import slide1 from '../assets/images/hero-slider/slide-1.jpg';
-import slide2 from '../assets/images/hero-slider/slide-2.png';
-import slide3 from '../assets/images/hero-slider/slide-3.jpg';
-import slide4 from '../assets/images/hero-slider/slide-4.jpg';
+const heroImage = '/images/cafe-interior-hero.jpg';
+const matchaImg = '/images/matcha-latte.jpg';
+const toastLatteImg = '/images/avocado-toast-latte.jpg';
+const toastFloralImg = '/images/avocado-toast-floral.jpg';
+const friendsImg = '/images/friends-coffee-house.jpg';
+const slide1 = '/images/hero-slider/slide-1.jpg';
+const slide2 = '/images/hero-slider/slide-2.png';
+const slide3 = '/images/hero-slider/slide-3.jpg';
+const slide4 = '/images/hero-slider/slide-4.jpg';
 
 const HERO_SLIDES = [slide1, slide2, slide3, slide4];
 
