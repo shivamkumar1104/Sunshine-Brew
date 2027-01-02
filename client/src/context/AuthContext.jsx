@@ -41,10 +41,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!supabase) return undefined;
     let mounted = true;
+    let hydratedUserId = null;
 
     const hydrateSession = async (session) => {
       if (!mounted || !session?.user) return;
       const u = session.user;
+      if (hydratedUserId === u.id) return;
+      hydratedUserId = u.id;
       const role = await fetchProfileRole(u.id, u.user_metadata?.role || 'user');
       if (!mounted) return;
       setUser({
@@ -67,8 +70,12 @@ export function AuthProvider({ children }) {
         if (mounted) setLoading(false);
       });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+      if (event === 'SIGNED_OUT') {
+        hydratedUserId = null;
+        return;
+      }
       if (session?.user) {
         hydrateSession(session);
       }

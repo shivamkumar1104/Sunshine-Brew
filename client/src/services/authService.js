@@ -56,14 +56,28 @@ function isNetworkError(err) {
   );
 }
 
+const profileRoleCache = new Map();
+let profilesBlocked = false;
+
 export async function fetchProfileRole(userId, fallbackRole = 'user') {
-  if (!supabase || !userId) return fallbackRole;
+  if (!supabase || !userId || profilesBlocked) return fallbackRole;
+  if (profileRoleCache.has(userId)) {
+    return profileRoleCache.get(userId);
+  }
   try {
-    const { data, error } = await withTimeout(
+    const { data, error, status } = await withTimeout(
       supabase.from('profiles').select('role').eq('id', userId).maybeSingle(),
       4000
     );
-    if (!error && data?.role) return data.role;
+    if (status === 401 || status === 403 || error?.code === '42501') {
+      // Stop retrying if RLS/grants block access to profiles
+      profilesBlocked = true;
+      return fallbackRole;
+    }
+    if (!error && data?.role) {
+      profileRoleCache.set(userId, data.role);
+      return data.role;
+    }
   } catch {
     // fallback silently
   }
